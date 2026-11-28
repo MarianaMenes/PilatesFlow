@@ -15,6 +15,7 @@ function sair() {
 // Para onde cada perfil vai depois do login
 function paginaInicial(perfil) {
   if (perfil === "aluno") return "turmas.html";
+  if (perfil === "instrutor") return "presenca.html";
   return "index.html";
 }
 
@@ -120,6 +121,14 @@ function formatarData(texto) {
   return data.toLocaleDateString("pt-BR", { weekday: "short", day: "2-digit", month: "2-digit" });
 }
 
+// Data de hoje no formato "2026-12-03"
+function hojeTexto() {
+  const hoje = new Date();
+  const mes = String(hoje.getMonth() + 1).padStart(2, "0");
+  const dia = String(hoje.getDate()).padStart(2, "0");
+  return hoje.getFullYear() + "-" + mes + "-" + dia;
+}
+
 // "19:00:00" -> "19:00"
 function formatarHora(texto) {
   return texto.substring(0, 5);
@@ -148,6 +157,9 @@ function montarMenu() {
   let links = "";
   if (perfil === "aluno") {
     links = '<a href="turmas.html">Turmas</a> <a href="minhas-aulas.html">Minhas aulas</a>';
+  }
+  if (perfil === "instrutor") {
+    links = '<a href="presenca.html">Turmas do dia</a>';
   }
   menu.innerHTML =
     links +

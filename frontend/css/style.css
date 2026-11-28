@@ -228,7 +228,7 @@ button.secundario:hover {
   margin-bottom: 12px;
 }
 
-.filtro select {
+.filtro select, .filtro input {
   padding: 7px;
   font-size: 15px;
   border-radius: 5px;

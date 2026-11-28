@@ -10,3 +10,14 @@ class LoginDados(BaseModel):
 
 class AgendamentoDados(BaseModel):
     turma_id: int
+
+
+# Presenca de um aluno na chamada
+class PresencaItem(BaseModel):
+    agendamento_id: int
+    presente: bool
+
+
+# Chamada inteira de uma turma
+class PresencasDados(BaseModel):
+    presencas: list[PresencaItem]

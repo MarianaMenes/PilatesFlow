@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Turmas do dia - PilatesFlow</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header>
+    <h1>PilatesFlow</h1>
+    <nav id="menu"></nav>
+  </header>
+  <main>
+    <div id="mensagem" hidden></div>
+
+    <div class="cartao">
+      <h2>Minhas turmas</h2>
+      <div class="filtro">
+        <label for="filtro-data"><strong>Dia:</strong></label>
+        <input type="date" id="filtro-data">
+        <button class="secundario" id="botao-hoje">Hoje</button>
+      </div>
+      <div class="tabela-container">
+        <table>
+          <thead>
+            <tr>
+              <th>Horário</th>
+              <th>Turma</th>
+              <th>Alunos</th>
+              <th>Chamada</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="lista-turmas"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Aparece quando o instrutor abre a chamada de uma turma -->
+    <div class="cartao" id="chamada" hidden>
+      <h2 id="titulo-chamada">Chamada</h2>
+      <div class="tabela-container">
+        <table>
+          <thead>
+            <tr><th>Aluno</th><th>Presente</th><th>Faltou</th></tr>
+          </thead>
+          <tbody id="lista-alunos"></tbody>
+        </table>
+      </div>
+      <div class="popup-botoes">
+        <button class="secundario" id="botao-todos">Marcar todos presentes</button>
+        <button id="botao-salvar">Salvar chamada</button>
+      </div>
+    </div>
+  </main>
+  <script src="js/api.js"></script>
+  <script src="js/presenca.js"></script>
+</body>
+</html>
