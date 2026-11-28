@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Turmas (admin) - PilatesFlow</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header>
+    <h1>PilatesFlow</h1>
+    <nav id="menu"></nav>
+  </header>
+  <main>
+    <div id="mensagem" hidden></div>
+
+    <!-- UC03 - Cadastrar Turma -->
+    <div class="cartao">
+      <h2>Cadastrar turma</h2>
+      <p>Aulas de 30 minutos, de segunda a sexta. Manhã: 07:00 a 10:30. Tarde: 14:00 a 18:30.</p>
+      <form id="form-turma">
+        <label for="turma-nome">Nome da turma</label>
+        <input type="text" id="turma-nome" list="nomes-turma" required placeholder="Ex: Pilates Solo">
+        <datalist id="nomes-turma">
+          <option value="Pilates Solo">
+          <option value="Pilates Aparelhos">
+          <option value="Pilates Gestante">
+          <option value="Pilates Funcional">
+        </datalist>
+
+        <label for="turma-instrutor">Instrutor</label>
+        <select id="turma-instrutor" required></select>
+
+        <label for="turma-data">Dia</label>
+        <input type="date" id="turma-data" required>
+
+        <label for="turma-horario">Horário</label>
+        <select id="turma-horario" required></select>
+
+        <label for="turma-capacidade">Capacidade (alunos)</label>
+        <input type="number" id="turma-capacidade" min="1" max="20" value="6" required>
+
+        <button type="submit">Cadastrar turma</button>
+      </form>
+    </div>
+
+    <div class="cartao">
+      <h2>Turmas do dia</h2>
+      <div class="filtro">
+        <label for="filtro-data"><strong>Dia:</strong></label>
+        <input type="date" id="filtro-data">
+      </div>
+      <div class="tabela-container">
+        <table>
+          <thead>
+            <tr><th>Horário</th><th>Turma</th><th>Instrutor</th><th>Ocupação</th></tr>
+          </thead>
+          <tbody id="lista-turmas"></tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+  <script src="js/api.js"></script>
+  <script src="js/admin.js"></script>
+</body>
+</html>

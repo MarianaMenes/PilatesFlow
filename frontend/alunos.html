@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Alunos e pacotes - PilatesFlow</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header>
+    <h1>PilatesFlow</h1>
+    <nav id="menu"></nav>
+  </header>
+  <main>
+    <div id="mensagem" hidden></div>
+
+    <div class="cartao">
+      <h2>Alunos</h2>
+      <div class="tabela-container">
+        <table>
+          <thead>
+            <tr><th>Nome</th><th>E-mail</th><th>Pacote atual</th><th>Aulas</th><th></th></tr>
+          </thead>
+          <tbody id="lista-alunos"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="cartao">
+      <h2>Cadastrar aluno</h2>
+      <form id="form-aluno">
+        <label for="aluno-nome">Nome completo</label>
+        <input type="text" id="aluno-nome" required>
+
+        <label for="aluno-email">E-mail (usado no login)</label>
+        <input type="email" id="aluno-email" required>
+
+        <label for="aluno-senha">Senha inicial (mínimo 6 caracteres)</label>
+        <input type="password" id="aluno-senha" minlength="6" required>
+
+        <button type="submit">Cadastrar aluno</button>
+      </form>
+    </div>
+
+    <div class="cartao" id="cartao-pacote">
+      <h2>Cadastrar pacote / mensalidade</h2>
+      <form id="form-pacote">
+        <label for="pacote-aluno">Aluno</label>
+        <select id="pacote-aluno" required></select>
+
+        <label for="pacote-tipo">Tipo de pacote</label>
+        <select id="pacote-tipo">
+          <option value="4|180">Mensal 4 aulas — R$ 180,00</option>
+          <option value="8|320" selected>Mensal 8 aulas — R$ 320,00</option>
+          <option value="12|450">Mensal 12 aulas — R$ 450,00</option>
+          <option value="outro">Outro (preencher abaixo)</option>
+        </select>
+
+        <label for="pacote-nome">Nome do pacote</label>
+        <input type="text" id="pacote-nome" required>
+
+        <label for="pacote-aulas">Quantidade de aulas</label>
+        <input type="number" id="pacote-aulas" min="1" required>
+
+        <label for="pacote-valor">Valor (R$)</label>
+        <input type="number" id="pacote-valor" min="0" step="0.01" required>
+
+        <label for="pacote-inicio">Início</label>
+        <input type="date" id="pacote-inicio" required>
+
+        <label for="pacote-fim">Fim</label>
+        <input type="date" id="pacote-fim" required>
+
+        <button type="submit">Cadastrar pacote</button>
+      </form>
+    </div>
+  </main>
+  <script src="js/api.js"></script>
+  <script src="js/alunos.js"></script>
+</body>
+</html>

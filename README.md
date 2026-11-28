@@ -16,9 +16,10 @@ Sistema web de gestão para estúdios de pilates. Trabalho da disciplina de Enge
 
 ## Casos de uso
 
-- UC01 Agendar Aula
-- UC02 Registrar Frequência
-- UC03 Cadastrar Turma
+- UC01 Agendar Aula: o aluno vê as turmas, agenda, cancela e acompanha o histórico e o pacote.
+- UC02 Registrar Frequência: o instrutor vê as turmas do dia e faz a chamada.
+- UC03 Cadastrar Turma: o admin cadastra turmas respeitando os horários do estúdio.
+- Extra: o admin cadastra alunos e pacotes (mensalidades).
 
 ## Como rodar
 

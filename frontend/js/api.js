@@ -16,6 +16,7 @@ function sair() {
 function paginaInicial(perfil) {
   if (perfil === "aluno") return "turmas.html";
   if (perfil === "instrutor") return "presenca.html";
+  if (perfil === "admin") return "admin.html";
   return "index.html";
 }
 
@@ -160,6 +161,9 @@ function montarMenu() {
   }
   if (perfil === "instrutor") {
     links = '<a href="presenca.html">Turmas do dia</a>';
+  }
+  if (perfil === "admin") {
+    links = '<a href="admin.html">Turmas</a> <a href="alunos.html">Alunos e pacotes</a>';
   }
   menu.innerHTML =
     links +
