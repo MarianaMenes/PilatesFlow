@@ -11,10 +11,11 @@ O roteiro segue os casos de uso: **UC01** (aluno), **UC02** (instrutor), **UC03*
 No terminal do VS Code, na pasta do projeto:
 
 ```powershell
-.\venv\Scripts\activate                  # ativa o ambiente virtual
-python -m backend.criar_banco            # recria os dados de exemplo com as datas de hoje
-uvicorn backend.main:app --reload        # liga o servidor
+.\venv\Scripts\python.exe -m backend.criar_banco                     # recria os dados de exemplo com as datas de hoje
+.\venv\Scripts\python.exe -m uvicorn backend.main:app --reload       # liga o servidor
 ```
+
+Num computador novo, siga antes o passo a passo do [README](../README.md#como-rodar-windows).
 
 Checklist:
 
@@ -161,8 +162,8 @@ Valores logo depois de rodar o `criar_banco`:
 
 | Problema | O que fazer |
 |---|---|
-| O site não abre | Veja se o terminal do `uvicorn` ainda está rodando. Se não estiver, rode `uvicorn backend.main:app --reload` de novo. |
+| O site não abre | Veja se o terminal do `uvicorn` ainda está rodando. Se não estiver, rode `.\venv\Scripts\python.exe -m uvicorn backend.main:app --reload` de novo. |
 | `/api/status` mostra erro no banco | Abra o PowerShell como admin e rode `Start-Service postgresql-x64-17`. |
-| Os dados ficaram bagunçados | Rode `python -m backend.criar_banco`. Ele **apaga tudo** e recria os exemplos. Depois entre de novo no site. |
+| Os dados ficaram bagunçados | Rode `.\venv\Scripts\python.exe -m backend.criar_banco`. Ele **apaga tudo** e recria os exemplos. Depois entre de novo no site. |
 | A tela ficou num usuário errado | Clique em **Sair** e entre de novo. |
 | A regra de 24h não aparece amarela ou vermelha | A aula escolhida está a mais de 24 horas. Escolha um horário de sexta **anterior** ao horário atual. |

@@ -23,27 +23,92 @@ Sistema web de gestão para estúdios de pilates. Trabalho da disciplina de Enge
 
 Roteiro da apresentação: [docs/roteiro-demonstracao.md](docs/roteiro-demonstracao.md)
 
-## Como rodar
+## Como rodar (Windows)
 
-1. Crie o ambiente virtual e instale as bibliotecas:
-   ```
-   python -m venv venv
-   .\venv\Scripts\activate
-   pip install -r requirements.txt
-   ```
-2. Copie o `.env.example` para `.env` e preencha a senha do PostgreSQL.
-3. Crie o banco `pilatesflow` no PostgreSQL (só na primeira vez):
-   ```
-   psql -U postgres -c "CREATE DATABASE pilatesflow ENCODING 'UTF8';"
-   ```
-4. Crie as tabelas e os dados de exemplo (apaga os dados atuais):
-   ```
-   python -m backend.criar_banco
-   ```
-5. Ligue o servidor e abra http://127.0.0.1:8000
-   ```
-   uvicorn backend.main:app --reload
-   ```
+Leva uns 20 minutos na primeira vez. Depois, para usar de novo, basta o passo 6.
+
+### 1. Instale os programas (só na primeira vez)
+
+| Programa | Onde baixar | Atenção |
+|---|---|---|
+| **Python 3.13** | https://www.python.org/downloads/ | Na primeira tela do instalador, marque **"Add python.exe to PATH"**. É a versão testada; versões mais novas podem dar erro ao instalar as bibliotecas. |
+| **PostgreSQL 17** | https://www.postgresql.org/download/windows/ (botão "Download the installer") | O instalador pede uma **senha para o usuário `postgres`**. **Anote essa senha**, ela vai no `.env`. Deixe a porta **5432**. O "Stack Builder" no fim pode ser fechado. |
+| **Git** (opcional) | https://git-scm.com/download/win | Só se for baixar o projeto pelo `git clone`. Sem o Git, baixe o ZIP (passo 2). |
+
+Para conferir o Python, abra o PowerShell e digite `python --version`. Precisa aparecer `Python 3.13.x`.
+
+### 2. Baixe o projeto
+
+- **Com Git:** `git clone https://github.com/MarianaMenes/PilatesFlow.git`
+- **Sem Git:** no GitHub, clique no botão verde **Code → Download ZIP** e extraia o ZIP (botão direito → "Extrair tudo").
+
+### 3. Abra um terminal na pasta do projeto
+
+É a pasta que tem o `README.md`, a `backend` e a `frontend`.
+
+- **No VS Code:** menu *Arquivo → Abrir Pasta*, escolha a pasta do projeto e depois *Terminal → Novo Terminal*.
+- **Sem VS Code:** abra a pasta no Explorador de Arquivos, clique com o botão direito num espaço vazio e escolha **"Abrir no Terminal"**.
+
+### 4. Instale as bibliotecas do projeto
+
+Copie e cole um comando por vez:
+
+```powershell
+python -m venv venv
+.\venv\Scripts\python.exe -m pip install -r requirements.txt
+```
+
+O primeiro cria o ambiente virtual (a pasta `venv`). O segundo instala FastAPI, Uvicorn, psycopg2 e python-dotenv **dentro** dele.
+
+### 5. Configure o `.env` e crie o banco
+
+```powershell
+Copy-Item .env.example .env
+notepad .env
+```
+
+No Bloco de Notas, preencha os campos e salve:
+
+| Campo | O que colocar |
+|---|---|
+| `DB_PASSWORD` | A senha do usuário `postgres`, a que você anotou na instalação do PostgreSQL |
+| `SECRET_KEY` | Qualquer texto grande e aleatório, por exemplo `pilates-chave-8f3k29xq` |
+| `SENHA_DEMO` | A senha que os usuários de exemplo vão usar para entrar |
+
+Os outros campos podem ficar como estão. Depois crie o banco, as tabelas e os dados de exemplo:
+
+```powershell
+.\venv\Scripts\python.exe -m backend.criar_banco
+```
+
+Tem que aparecer **"Banco pronto!"** no final. ⚠️ Esse comando **apaga e recria** os dados. Use quando quiser voltar ao estado inicial.
+
+### 6. Ligue o servidor
+
+```powershell
+.\venv\Scripts\python.exe -m uvicorn backend.main:app --reload
+```
+
+Deixe esse terminal aberto e acesse **http://127.0.0.1:8000** no navegador. Para desligar, aperte `Ctrl + C` no terminal.
+
+### 7. Teste rápido
+
+1. Abra http://127.0.0.1:8000/api/status. Tem que aparecer `"api": "ok"` e `"banco": "ok"`.
+2. Entre como `carla@email.com` com a `SENHA_DEMO`, agende uma aula e veja em **Minhas aulas**.
+3. Clique em **Sair**, entre como `ana@pilatesflow.com` e veja as **Turmas do dia**.
+4. Clique em **Sair**, entre como `admin@pilatesflow.com` e cadastre uma turma.
+
+### Problemas comuns
+
+| Mensagem | O que fazer |
+|---|---|
+| `'python' não é reconhecido...`, ou abre a Microsoft Store | O Python foi instalado sem o "Add to PATH". Rode o instalador de novo, escolha **Modify** e marque **"Add Python to environment variables"**. Depois feche e abra o terminal. |
+| Erro no `pip install` falando de `pg_config` ou de "building wheel" | A versão do Python é mais nova do que a testada. Instale o **Python 3.13**. |
+| `Erro: não consegui conectar no PostgreSQL` | A senha no `DB_PASSWORD` está errada ou o PostgreSQL está desligado. Para ligar: tecla Windows → **Serviços** → `postgresql-x64-17` → **Iniciar**. |
+| `Erro: preencha SENHA_DEMO` ou `SECRET_KEY` | Faltou preencher esse campo no `.env` ou faltou salvar o arquivo. |
+| `"banco": "erro..."` no `/api/status` | Rode o passo 5 de novo e confira a mensagem. |
+| `address already in use` ou porta 8000 ocupada | Use outra porta: `...uvicorn backend.main:app --reload --port 8001` e acesse http://127.0.0.1:8001 |
+| `execução de scripts foi desabilitada` | Aparece quando se usa o `activate` do venv. Use os comandos deste README, que chamam `.\venv\Scripts\python.exe` direto. |
 
 ## Usuários de exemplo
 
@@ -56,7 +121,7 @@ Todos usam a senha definida em `SENHA_DEMO` no `.env`.
 | Instrutor (tarde) | juliana@pilatesflow.com, rafael@pilatesflow.com |
 | Aluno | carla@email.com, diego@email.com, elisa@email.com |
 
-Dica: rode `python -m backend.criar_banco` no dia da apresentação, assim as aulas de exemplo ficam no dia certo.
+Dica: os dados de exemplo usam datas a partir do dia em que o `criar_banco` rodou. Rode o comando no dia da apresentação, assim as aulas de exemplo ficam no dia certo.
 
 ## Regras do estúdio
 
