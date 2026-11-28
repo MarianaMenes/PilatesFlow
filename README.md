@@ -61,4 +61,4 @@ Dica: rode `python -m backend.criar_banco` no dia da apresentação, assim as au
 - Manhã: 07:00 até 10:30 (última aula). Tarde: 14:00 até 18:30 (última aula).
 - Cada agendamento gasta 1 aula do pacote.
 - Cancelamento com 24h ou mais de antecedência: a aula volta para o pacote.
-- Cancelamento com menos de 24h: na primeira vez (em cada pacote) a aula volta; a partir da segunda, a aula é perdida. O sistema avisa num pop-up antes de confirmar.
+- Cancelamento com menos de 24h: cada aula tem uma chance e volta para o pacote. Se a aula reagendada for cancelada de novo com menos de 24h, ela é perdida. O sistema avisa num pop-up antes de confirmar.

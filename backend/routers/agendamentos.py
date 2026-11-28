@@ -49,7 +49,7 @@ def agendar(dados: AgendamentoDados, usuario=Depends(usuario_logado)):
 
         # 4. O aluno tem pacote valido no dia da aula e com aulas sobrando?
         cursor.execute(
-            """SELECT id FROM pacote
+            """SELECT id, aulas_chance_usada FROM pacote
                WHERE aluno_id = %s AND aulas_usadas < aulas_total
                  AND data_inicio <= %s AND data_fim >= %s
                ORDER BY data_fim LIMIT 1 FOR UPDATE""",
@@ -62,15 +62,27 @@ def agendar(dados: AgendamentoDados, usuario=Depends(usuario_logado)):
                 detail="Você não tem pacote ativo com aulas disponíveis para essa data",
             )
 
-        # 5. Tudo certo: gasta uma aula do pacote e salva o agendamento
+        # 5. Se o aluno tem aula que voltou de um cancelamento em cima da hora,
+        # usa ela primeiro: este agendamento vira um reagendamento (sem nova chance)
+        chance_usada = pacote["aulas_chance_usada"] > 0
+
+        # 6. Tudo certo: gasta uma aula do pacote e salva o agendamento
+        if chance_usada:
+            cursor.execute(
+                """UPDATE pacote SET aulas_usadas = aulas_usadas + 1,
+                                     aulas_chance_usada = aulas_chance_usada - 1
+                   WHERE id = %s""",
+                (pacote["id"],),
+            )
+        else:
+            cursor.execute(
+                "UPDATE pacote SET aulas_usadas = aulas_usadas + 1 WHERE id = %s",
+                (pacote["id"],),
+            )
         cursor.execute(
-            "UPDATE pacote SET aulas_usadas = aulas_usadas + 1 WHERE id = %s",
-            (pacote["id"],),
-        )
-        cursor.execute(
-            """INSERT INTO agendamento (aluno_id, turma_id, pacote_id)
-               VALUES (%s, %s, %s) RETURNING id""",
-            (usuario["id"], dados.turma_id, pacote["id"]),
+            """INSERT INTO agendamento (aluno_id, turma_id, pacote_id, chance_usada)
+               VALUES (%s, %s, %s, %s) RETURNING id""",
+            (usuario["id"], dados.turma_id, pacote["id"], chance_usada),
         )
         agendamento_id = cursor.fetchone()["id"]
         conexao.commit()
@@ -84,7 +96,7 @@ def agendar(dados: AgendamentoDados, usuario=Depends(usuario_logado)):
 def buscar_para_cancelar(cursor, agendamento_id, aluno_id):
     # Busca o agendamento e confere se ele pode ser cancelado
     cursor.execute(
-        """SELECT a.id, a.status, a.pacote_id,
+        """SELECT a.id, a.status, a.pacote_id, a.chance_usada,
                   EXTRACT(EPOCH FROM (t.data + t.horario) - LOCALTIMESTAMP) / 3600 AS horas_faltando
            FROM agendamento a
            JOIN turma t ON t.id = a.turma_id
@@ -102,32 +114,35 @@ def buscar_para_cancelar(cursor, agendamento_id, aluno_id):
     return agendamento
 
 
-def regra_cancelamento(cursor, agendamento):
+def regra_cancelamento(agendamento):
     # Decide se a aula volta para o pacote. Devolve (devolve_aula, tardio, mensagem)
+    # Regra: cada aula tem UMA chance de ser cancelada com menos de 24h.
 
     # Com 24h ou mais de antecedencia: sempre devolve
     if agendamento["horas_faltando"] >= HORAS_ANTECEDENCIA_CANCELAMENTO:
-        return True, False, (
+        mensagem = (
             "Faltam mais de 24 horas para a aula, então ela volta para o seu pacote "
             "e você pode reagendar."
         )
+        if agendamento["chance_usada"]:
+            mensagem += (
+                " Lembre: esta aula já é um reagendamento. Se ela for cancelada com menos "
+                "de 24 horas de antecedência, será perdida."
+            )
+        return True, False, mensagem
 
-    # Menos de 24h: so devolve se for o primeiro cancelamento em cima da hora neste pacote
-    cursor.execute(
-        """SELECT COUNT(*) AS total FROM agendamento
-           WHERE pacote_id = %s AND cancelamento_tardio = TRUE AND perdeu_aula = FALSE""",
-        (agendamento["pacote_id"],),
-    )
-    if cursor.fetchone()["total"] == 0:
+    # Menos de 24h e a aula ainda tem a chance: devolve
+    if not agendamento["chance_usada"]:
         return True, True, (
-            "Faltam menos de 24 horas para a aula. Como este é o seu primeiro cancelamento "
-            "em cima da hora neste pacote, a aula volta para o seu pacote e você pode reagendar. "
-            "Atenção: no próximo cancelamento com menos de 24 horas de antecedência, "
-            "você perde a aula."
+            "Faltam menos de 24 horas para a aula. Como é o primeiro cancelamento desta aula, "
+            "ela volta para o seu pacote e você pode reagendar. Atenção: se você reagendar e "
+            "cancelar de novo com menos de 24 horas de antecedência, perde a aula."
         )
+
+    # Menos de 24h e a aula ja foi reagendada uma vez: perde
     return False, True, (
-        "Faltam menos de 24 horas para a aula e você já usou o seu cancelamento em cima da hora "
-        "neste pacote. Se cancelar agora, você PERDE esta aula: ela não volta para o seu pacote."
+        "Faltam menos de 24 horas para a aula e ela já foi reagendada uma vez. "
+        "Se cancelar agora, você PERDE esta aula: ela não volta para o seu pacote."
     )
 
 
@@ -139,7 +154,7 @@ def previa_cancelamento(agendamento_id: int, usuario=Depends(usuario_logado)):
     try:
         cursor = conexao.cursor()
         agendamento = buscar_para_cancelar(cursor, agendamento_id, usuario["id"])
-        devolve_aula, tardio, mensagem = regra_cancelamento(cursor, agendamento)
+        devolve_aula, tardio, mensagem = regra_cancelamento(agendamento)
     finally:
         conexao.close()
     return {"devolve_aula": devolve_aula, "tardio": tardio, "mensagem": mensagem}
@@ -153,7 +168,7 @@ def cancelar(agendamento_id: int, usuario=Depends(usuario_logado)):
         cursor = conexao.cursor()
         agendamento = buscar_para_cancelar(cursor, agendamento_id, usuario["id"])
         # A regra e conferida de novo aqui (nao confiamos so no pop-up)
-        devolve_aula, tardio, _ = regra_cancelamento(cursor, agendamento)
+        devolve_aula, tardio, _ = regra_cancelamento(agendamento)
 
         cursor.execute(
             """UPDATE agendamento
@@ -163,10 +178,19 @@ def cancelar(agendamento_id: int, usuario=Depends(usuario_logado)):
             (tardio, not devolve_aula, agendamento_id),
         )
         if devolve_aula and agendamento["pacote_id"]:
-            cursor.execute(
-                "UPDATE pacote SET aulas_usadas = aulas_usadas - 1 WHERE id = %s AND aulas_usadas > 0",
-                (agendamento["pacote_id"],),
-            )
+            # A aula volta. Se ja usou a chance (agora ou antes), volta marcada
+            if tardio or agendamento["chance_usada"]:
+                cursor.execute(
+                    """UPDATE pacote SET aulas_usadas = aulas_usadas - 1,
+                                         aulas_chance_usada = aulas_chance_usada + 1
+                       WHERE id = %s""",
+                    (agendamento["pacote_id"],),
+                )
+            else:
+                cursor.execute(
+                    "UPDATE pacote SET aulas_usadas = aulas_usadas - 1 WHERE id = %s",
+                    (agendamento["pacote_id"],),
+                )
         conexao.commit()
     finally:
         conexao.close()
@@ -185,7 +209,7 @@ def minhas_aulas(usuario=Depends(usuario_logado)):
     try:
         cursor = conexao.cursor()
         cursor.execute(
-            """SELECT a.id, a.status, a.perdeu_aula, t.nome, t.data, t.horario,
+            """SELECT a.id, a.status, a.perdeu_aula, a.chance_usada, t.nome, t.data, t.horario,
                       u.nome AS instrutor,
                       (t.data + t.horario) > LOCALTIMESTAMP AS futura,
                       p.presente

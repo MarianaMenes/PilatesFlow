@@ -37,7 +37,10 @@ CREATE TABLE pacote (
     nome         VARCHAR(100) NOT NULL,
     aulas_total  INTEGER NOT NULL CHECK (aulas_total > 0),
     aulas_usadas INTEGER NOT NULL DEFAULT 0,
-    valor        NUMERIC(10, 2) NOT NULL,
+    -- aulas que voltaram para o pacote depois de um cancelamento com menos de 24h
+    -- (ja usaram a chance: se forem canceladas em cima da hora de novo, sao perdidas)
+    aulas_chance_usada INTEGER NOT NULL DEFAULT 0,
+    valor       NUMERIC(10, 2) NOT NULL,
     data_inicio  DATE NOT NULL,
     data_fim     DATE NOT NULL
 );
@@ -50,7 +53,8 @@ CREATE TABLE agendamento (
     pacote_id           INTEGER REFERENCES pacote(id),  -- de qual pacote saiu a aula
     status              VARCHAR(20) NOT NULL DEFAULT 'agendado' CHECK (status IN ('agendado', 'cancelado')),
     criado_em           TIMESTAMP NOT NULL DEFAULT NOW(),
-    cancelado_em        TIMESTAMP,
+    chance_usada        BOOLEAN NOT NULL DEFAULT FALSE,  -- e um reagendamento (sem nova chance)
+    cancelado_em       TIMESTAMP,
     cancelamento_tardio BOOLEAN NOT NULL DEFAULT FALSE,  -- cancelou com menos de 24h
     perdeu_aula         BOOLEAN NOT NULL DEFAULT FALSE   -- a aula NAO voltou para o pacote
 );

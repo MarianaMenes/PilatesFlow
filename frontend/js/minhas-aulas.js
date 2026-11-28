@@ -52,8 +52,13 @@ async function carregarAulas() {
         "<td>" + escaparHtml(aula.instrutor) + "</td>";
 
       if (aula.futura && aula.status === "agendado") {
+        // Avisa que a aula ja e um reagendamento (sem nova chance)
+        let aviso = "";
+        if (aula.chance_usada) {
+          aviso = '<span class="etiqueta vermelha" title="Se cancelar com menos de 24h, a aula é perdida">Reagendada</span> ';
+        }
         htmlProximas += "<tr>" + colunas +
-          '<td><button class="cancelar" onclick="cancelar(' + aula.id + ')">Cancelar</button></td></tr>';
+          "<td>" + aviso + '<button class="cancelar" onclick="cancelar(' + aula.id + ')">Cancelar</button></td></tr>';
       } else {
         // O historico fica com a mais recente primeiro
         htmlHistorico = "<tr>" + colunas + "<td>" + situacaoDaAula(aula) + "</td></tr>" + htmlHistorico;
