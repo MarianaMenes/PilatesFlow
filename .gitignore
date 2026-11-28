@@ -11,6 +11,10 @@ __pycache__/
 *.egg-info/
 .pytest_cache/
 
+# Configuracoes locais do assistente (ficam so no PC)
+.claude/
+CLAUDE.md
+
 # Editor e sistema
 .vscode/
 .idea/
