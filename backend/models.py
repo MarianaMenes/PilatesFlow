@@ -6,3 +6,7 @@ from pydantic import BaseModel
 class LoginDados(BaseModel):
     email: str
     senha: str
+
+
+class AgendamentoDados(BaseModel):
+    turma_id: int

@@ -34,13 +34,13 @@ INSERT INTO pacote (aluno_id, nome, aulas_total, aulas_usadas, valor, data_inici
 (6, 'Mensal 12 aulas', 12, 1, 450.00, CURRENT_DATE - 2, CURRENT_DATE + 28);
 
 -- Agendamentos (cada um gasta 1 aula do pacote)
-INSERT INTO agendamento (aluno_id, turma_id, status) VALUES
-(4, 1, 'agendado'),   -- Carla, aula passada
-(4, 2, 'agendado'),   -- Carla, aula passada
-(5, 2, 'agendado'),   -- Diego, aula passada
-(4, 4, 'agendado'),   -- Carla, hoje 19h
-(5, 4, 'agendado'),   -- Diego, hoje 19h
-(6, 3, 'agendado');   -- Elisa, hoje 7h
+INSERT INTO agendamento (aluno_id, turma_id, pacote_id, status) VALUES
+(4, 1, 1, 'agendado'),   -- Carla, aula passada
+(4, 2, 1, 'agendado'),   -- Carla, aula passada
+(5, 2, 2, 'agendado'),   -- Diego, aula passada
+(4, 4, 1, 'agendado'),   -- Carla, hoje 19h
+(5, 4, 2, 'agendado'),   -- Diego, hoje 19h
+(6, 3, 3, 'agendado');   -- Elisa, hoje 7h
 
 -- Presencas das aulas que ja passaram
 INSERT INTO presenca (agendamento_id, presente) VALUES

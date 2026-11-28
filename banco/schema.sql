@@ -45,7 +45,8 @@ CREATE TABLE agendamento (
     id        SERIAL PRIMARY KEY,
     aluno_id  INTEGER NOT NULL REFERENCES usuario(id),
     turma_id  INTEGER NOT NULL REFERENCES turma(id),
-    status    VARCHAR(20) NOT NULL DEFAULT 'agendado' CHECK (status IN ('agendado', 'cancelado')),
+    pacote_id INTEGER REFERENCES pacote(id),  -- de qual pacote saiu a aula
+    status   VARCHAR(20) NOT NULL DEFAULT 'agendado' CHECK (status IN ('agendado', 'cancelado')),
     criado_em TIMESTAMP NOT NULL DEFAULT NOW(),
     UNIQUE (aluno_id, turma_id)
 );

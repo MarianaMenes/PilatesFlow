@@ -1,4 +1,8 @@
 /* Estilo geral do PilatesFlow */
+* {
+  box-sizing: border-box;
+}
+
 body {
   font-family: Arial, sans-serif;
   margin: 0;
@@ -6,14 +10,166 @@ body {
   color: #333;
 }
 
+/* Topo */
 header {
   background: #4a8c7a;
   color: white;
-  padding: 15px 20px;
+  padding: 12px 20px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+header h1 {
+  margin: 0;
+  font-size: 22px;
+}
+
+header a {
+  color: white;
+  text-decoration: none;
+}
+
+nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+}
+
+nav a:hover {
+  text-decoration: underline;
+}
+
+.usuario {
+  opacity: 0.9;
 }
 
 main {
-  max-width: 800px;
+  max-width: 900px;
   margin: 20px auto;
   padding: 0 16px;
+}
+
+/* Caixas brancas */
+.cartao {
+  background: white;
+  border-radius: 8px;
+  padding: 16px 20px;
+  margin-bottom: 20px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+/* Tabelas */
+.tabela-container {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  background: white;
+}
+
+th, td {
+  padding: 10px;
+  text-align: left;
+  border-bottom: 1px solid #e3e3e3;
+}
+
+th {
+  background: #e8f1ee;
+}
+
+/* Botoes */
+button {
+  background: #4a8c7a;
+  color: white;
+  border: none;
+  border-radius: 5px;
+  padding: 8px 14px;
+  cursor: pointer;
+  font-size: 14px;
+}
+
+button:hover {
+  background: #3b7363;
+}
+
+button.cancelar {
+  background: #c0504d;
+}
+
+button.cancelar:hover {
+  background: #a03f3c;
+}
+
+.botao-sair {
+  background: transparent;
+  border: 1px solid white;
+}
+
+/* Formularios */
+form label {
+  display: block;
+  margin-top: 12px;
+  font-weight: bold;
+}
+
+form input, form select {
+  width: 100%;
+  padding: 9px;
+  margin-top: 4px;
+  border: 1px solid #ccc;
+  border-radius: 5px;
+  font-size: 15px;
+}
+
+form button {
+  margin-top: 16px;
+  width: 100%;
+  padding: 11px;
+  font-size: 16px;
+}
+
+.login {
+  max-width: 380px;
+  margin: 40px auto;
+}
+
+/* Avisos */
+.mensagem {
+  padding: 12px;
+  border-radius: 5px;
+  margin-bottom: 16px;
+}
+
+.mensagem.sucesso {
+  background: #dff3e7;
+  color: #1e6b3c;
+}
+
+.mensagem.erro {
+  background: #fbe3e3;
+  color: #9b2c2c;
+}
+
+/* Etiquetas de situacao */
+.etiqueta {
+  display: inline-block;
+  padding: 3px 8px;
+  border-radius: 10px;
+  font-size: 13px;
+}
+
+.etiqueta.verde { background: #dff3e7; color: #1e6b3c; }
+.etiqueta.vermelha { background: #fbe3e3; color: #9b2c2c; }
+.etiqueta.cinza { background: #ececec; color: #555; }
+.etiqueta.azul { background: #e0ecfa; color: #1f4f85; }
+
+.vazio {
+  color: #777;
+  font-style: italic;
 }

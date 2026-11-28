@@ -7,10 +7,43 @@
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-  <header><h1>PilatesFlow</h1></header>
+  <header>
+    <h1>PilatesFlow</h1>
+    <nav id="menu"></nav>
+  </header>
   <main>
-    <h2>Minhas aulas</h2>
-    <p>Em construção.</p>
+    <div id="mensagem" hidden></div>
+
+    <div class="cartao">
+      <h2>Meu pacote</h2>
+      <div id="pacote">Carregando...</div>
+    </div>
+
+    <div class="cartao">
+      <h2>Próximas aulas</h2>
+      <div class="tabela-container">
+        <table>
+          <thead>
+            <tr><th>Dia</th><th>Horário</th><th>Turma</th><th>Instrutor</th><th></th></tr>
+          </thead>
+          <tbody id="lista-proximas"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="cartao">
+      <h2>Histórico</h2>
+      <div class="tabela-container">
+        <table>
+          <thead>
+            <tr><th>Dia</th><th>Horário</th><th>Turma</th><th>Instrutor</th><th>Situação</th></tr>
+          </thead>
+          <tbody id="lista-historico"></tbody>
+        </table>
+      </div>
+    </div>
   </main>
+  <script src="js/api.js"></script>
+  <script src="js/minhas-aulas.js"></script>
 </body>
 </html>

@@ -2,8 +2,14 @@ from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 
 from backend.database import get_conexao
+from backend.routers import agendamentos, login, turmas
 
 app = FastAPI(title="PilatesFlow")
+
+# Rotas da API
+app.include_router(login.router)
+app.include_router(turmas.router)
+app.include_router(agendamentos.router)
 
 
 # Rota de teste: diz se a API e o banco estao funcionando

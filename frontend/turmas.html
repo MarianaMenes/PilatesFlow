@@ -7,10 +7,37 @@
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-  <header><h1>PilatesFlow</h1></header>
+  <header>
+    <h1>PilatesFlow</h1>
+    <nav id="menu"></nav>
+  </header>
   <main>
-    <h2>Turmas</h2>
-    <p>Em construção.</p>
+    <div id="mensagem" hidden></div>
+
+    <div class="cartao" id="resumo-pacote">Carregando seu pacote...</div>
+
+    <div class="cartao">
+      <h2>Agendar aula</h2>
+      <div class="tabela-container">
+        <table>
+          <thead>
+            <tr>
+              <th>Dia</th>
+              <th>Horário</th>
+              <th>Turma</th>
+              <th>Instrutor</th>
+              <th>Vagas</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="lista-turmas">
+            <tr><td colspan="6">Carregando...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
   </main>
+  <script src="js/api.js"></script>
+  <script src="js/turmas.js"></script>
 </body>
 </html>

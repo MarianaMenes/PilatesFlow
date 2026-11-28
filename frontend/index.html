@@ -9,8 +9,20 @@
 <body>
   <header><h1>PilatesFlow</h1></header>
   <main>
-    <p>Sistema de gestão para estúdios de pilates.</p>
-    <p><a href="login.html">Entrar</a></p>
+    <div class="cartao">
+      <h2>Bem-vindo ao PilatesFlow</h2>
+      <p>Sistema de gestão para estúdios de pilates: agendamento de aulas, controle de frequência e cadastro de turmas.</p>
+      <p><a id="link-entrar" href="login.html">Entrar no sistema</a></p>
+    </div>
   </main>
+  <script src="js/api.js"></script>
+  <script>
+    // Se ja estiver logado, o link leva para a pagina do perfil
+    if (localStorage.getItem("token")) {
+      const link = document.getElementById("link-entrar");
+      link.href = paginaInicial(localStorage.getItem("perfil"));
+      link.textContent = "Continuar como " + localStorage.getItem("nome");
+    }
+  </script>
 </body>
 </html>
