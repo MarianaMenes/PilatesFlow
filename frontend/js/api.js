@@ -130,6 +130,15 @@ function hojeTexto() {
   return hoje.getFullYear() + "-" + mes + "-" + dia;
 }
 
+// Soma dias a uma data: ("2026-12-03", 30) -> "2027-01-02"
+function somarDias(texto, dias) {
+  const [ano, mes, dia] = texto.split("-").map(Number);
+  const data = new Date(ano, mes - 1, dia + dias);
+  return data.getFullYear() + "-" +
+    String(data.getMonth() + 1).padStart(2, "0") + "-" +
+    String(data.getDate()).padStart(2, "0");
+}
+
 // "19:00:00" -> "19:00"
 function formatarHora(texto) {
   return texto.substring(0, 5);
@@ -151,6 +160,11 @@ function mostrarMensagem(texto, tipo) {
   window.scrollTo(0, 0);
 }
 
+// 320 -> "R$ 320,00"
+function formatarDinheiro(valor) {
+  return "R$ " + Number(valor).toFixed(2).replace(".", ",");
+}
+
 // Monta o menu do topo de acordo com o perfil
 function montarMenu() {
   const menu = document.getElementById("menu");
@@ -163,7 +177,7 @@ function montarMenu() {
     links = '<a href="presenca.html">Turmas do dia</a>';
   }
   if (perfil === "admin") {
-    links = '<a href="admin.html">Turmas</a> <a href="alunos.html">Alunos e pacotes</a>';
+    links = '<a href="admin.html">Turmas</a> <a href="alunos.html">Alunos e professores</a> <a href="planos.html">Planos</a>';
   }
   menu.innerHTML =
     links +

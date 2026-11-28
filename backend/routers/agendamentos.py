@@ -50,7 +50,7 @@ def agendar(dados: AgendamentoDados, usuario=Depends(usuario_logado)):
         # 4. O aluno tem pacote valido no dia da aula e com aulas sobrando?
         cursor.execute(
             """SELECT id, aulas_chance_usada FROM pacote
-               WHERE aluno_id = %s AND aulas_usadas < aulas_total
+               WHERE aluno_id = %s AND aulas_usadas < aulas_total AND encerrado = FALSE
                  AND data_inicio <= %s AND data_fim >= %s
                ORDER BY data_fim LIMIT 1 FOR UPDATE""",
             (usuario["id"], turma["data"], turma["data"]),
@@ -233,11 +233,11 @@ def meu_pacote(usuario=Depends(usuario_logado)):
     conexao = get_conexao()
     try:
         cursor = conexao.cursor()
-        # Pega o pacote mais recente do aluno
+        # Pega o pacote atual do aluno (os encerrados ficaram para tras na troca de plano)
         cursor.execute(
-            """SELECT nome, aulas_total, aulas_usadas, valor, data_inicio, data_fim,
+            """SELECT plano_id, nome, aulas_total, aulas_usadas, valor, data_inicio, data_fim,
                       data_fim >= CURRENT_DATE AS ativo
-               FROM pacote WHERE aluno_id = %s
+               FROM pacote WHERE aluno_id = %s AND encerrado = FALSE
                ORDER BY data_fim DESC LIMIT 1""",
             (usuario["id"],),
         )

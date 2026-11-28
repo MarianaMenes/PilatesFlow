@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Alunos e pacotes - PilatesFlow</title>
+  <title>Alunos e professores - PilatesFlow</title>
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -19,7 +19,7 @@
       <div class="tabela-container">
         <table>
           <thead>
-            <tr><th>Nome</th><th>E-mail</th><th>Pacote atual</th><th>Aulas</th><th></th></tr>
+            <tr><th>Nome</th><th>E-mail</th><th>Pacote atual</th><th>Aulas</th></tr>
           </thead>
           <tbody id="lista-alunos"></tbody>
         </table>
@@ -38,40 +38,44 @@
         <label for="aluno-senha">Senha inicial (mínimo 6 caracteres)</label>
         <input type="password" id="aluno-senha" minlength="6" required>
 
+        <label for="aluno-plano">Plano inicial (opcional)</label>
+        <select id="aluno-plano"></select>
+
         <button type="submit">Cadastrar aluno</button>
       </form>
     </div>
 
-    <div class="cartao" id="cartao-pacote">
-      <h2>Cadastrar pacote / mensalidade</h2>
-      <form id="form-pacote">
-        <label for="pacote-aluno">Aluno</label>
-        <select id="pacote-aluno" required></select>
+    <div class="cartao">
+      <h2>Professores</h2>
+      <div class="tabela-container">
+        <table>
+          <thead>
+            <tr><th>Nome</th><th>E-mail</th><th>Período</th></tr>
+          </thead>
+          <tbody id="lista-professores"></tbody>
+        </table>
+      </div>
+    </div>
 
-        <label for="pacote-tipo">Tipo de pacote</label>
-        <select id="pacote-tipo">
-          <option value="4|180">Mensal 4 aulas — R$ 180,00</option>
-          <option value="8|320" selected>Mensal 8 aulas — R$ 320,00</option>
-          <option value="12|450">Mensal 12 aulas — R$ 450,00</option>
-          <option value="outro">Outro (preencher abaixo)</option>
+    <div class="cartao">
+      <h2>Cadastrar professor</h2>
+      <form id="form-professor">
+        <label for="professor-nome">Nome completo</label>
+        <input type="text" id="professor-nome" required>
+
+        <label for="professor-email">E-mail (usado no login)</label>
+        <input type="email" id="professor-email" required>
+
+        <label for="professor-senha">Senha inicial (mínimo 6 caracteres)</label>
+        <input type="password" id="professor-senha" minlength="6" required>
+
+        <label for="professor-periodo">Período</label>
+        <select id="professor-periodo" required>
+          <option value="manha">Manhã (07:00 a 10:30)</option>
+          <option value="tarde">Tarde (14:00 a 18:30)</option>
         </select>
 
-        <label for="pacote-nome">Nome do pacote</label>
-        <input type="text" id="pacote-nome" required>
-
-        <label for="pacote-aulas">Quantidade de aulas</label>
-        <input type="number" id="pacote-aulas" min="1" required>
-
-        <label for="pacote-valor">Valor (R$)</label>
-        <input type="number" id="pacote-valor" min="0" step="0.01" required>
-
-        <label for="pacote-inicio">Início</label>
-        <input type="date" id="pacote-inicio" required>
-
-        <label for="pacote-fim">Fim</label>
-        <input type="date" id="pacote-fim" required>
-
-        <button type="submit">Cadastrar pacote</button>
+        <button type="submit">Cadastrar professor</button>
       </form>
     </div>
   </main>

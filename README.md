@@ -19,7 +19,9 @@ Sistema web de gestão para estúdios de pilates. Trabalho da disciplina de Enge
 - UC01 Agendar Aula: o aluno vê as turmas, agenda, cancela e acompanha o histórico e o pacote.
 - UC02 Registrar Frequência: o instrutor vê as turmas do dia e faz a chamada.
 - UC03 Cadastrar Turma: o admin cadastra turmas respeitando os horários do estúdio.
-- Extra: o admin cadastra alunos e pacotes (mensalidades).
+- Extra: o admin cadastra alunos, professores e o catálogo de planos; o aluno escolhe ou troca o próprio plano.
+
+Roteiro da apresentação: [docs/roteiro-demonstracao.md](docs/roteiro-demonstracao.md)
 
 ## Como rodar
 
@@ -61,5 +63,6 @@ Dica: rode `python -m backend.criar_banco` no dia da apresentação, assim as au
 - Aulas de 30 minutos, de segunda a sexta.
 - Manhã: 07:00 até 10:30 (última aula). Tarde: 14:00 até 18:30 (última aula).
 - Cada agendamento gasta 1 aula do pacote.
+- Ao trocar de plano, o pacote atual é encerrado e o novo começa no mesmo dia; as aulas futuras já agendadas passam para o pacote novo.
 - Cancelamento com 24h ou mais de antecedência: a aula volta para o pacote.
 - Cancelamento com menos de 24h: cada aula tem uma chance e volta para o pacote. Se a aula reagendada for cancelada de novo com menos de 24h, ela é perdida. O sistema avisa num pop-up antes de confirmar.

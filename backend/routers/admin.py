@@ -1,4 +1,4 @@
-# Area do administrador: UC03 Cadastrar Turma, cadastro de alunos e pacotes
+# Area do administrador: UC03 Cadastrar Turma, alunos, professores e planos
 
 from datetime import date, datetime, time
 from typing import Optional
@@ -8,8 +8,9 @@ from fastapi import APIRouter, Depends, HTTPException
 
 from backend.auth import exigir_perfil, usuario_logado
 from backend.database import get_conexao
-from backend.models import AlunoDados, PacoteDados, TurmaDados
+from backend.models import AlunoDados, InstrutorDados, PlanoAtivoDados, PlanoDados, TurmaDados
 from backend.regras import DURACAO_AULA_MIN, HORARIOS_MANHA, HORARIOS_TARDE
+from backend.routers.planos import contratar_plano
 from backend.seguranca import gerar_hash
 
 router = APIRouter()
@@ -23,7 +24,31 @@ def usuario_admin(usuario=Depends(usuario_logado)):
     return usuario
 
 
-# ---------- Dados para montar os formularios ----------
+def criar_usuario(cursor, dados, perfil, periodo=None):
+    # Confere os dados e cria o usuario (aluno ou instrutor). Devolve o id.
+    nome = dados.nome.strip()
+    email = dados.email.strip().lower()
+
+    if nome == "":
+        raise HTTPException(status_code=400, detail="Informe o nome")
+    if "@" not in email or "." not in email:
+        raise HTTPException(status_code=400, detail="E-mail inválido")
+    if len(dados.senha) < 6:
+        raise HTTPException(status_code=400, detail="A senha precisa ter pelo menos 6 caracteres")
+
+    try:
+        cursor.execute(
+            """INSERT INTO usuario (nome, email, senha_hash, perfil, periodo)
+               VALUES (%s, %s, %s, %s, %s) RETURNING id""",
+            (nome, email, gerar_hash(dados.senha), perfil, periodo),
+        )
+    except psycopg2.errors.UniqueViolation:
+        # O banco nao deixa dois usuarios com o mesmo e-mail
+        raise HTTPException(status_code=400, detail="Já existe um usuário com esse e-mail")
+    return cursor.fetchone()["id"]
+
+
+# ---------- Professores (instrutores) ----------
 
 @router.get("/api/admin/instrutores")
 def listar_instrutores(usuario=Depends(usuario_admin)):
@@ -31,12 +56,27 @@ def listar_instrutores(usuario=Depends(usuario_admin)):
     try:
         cursor = conexao.cursor()
         cursor.execute(
-            "SELECT id, nome, periodo FROM usuario WHERE perfil = 'instrutor' ORDER BY periodo, nome"
+            """SELECT id, nome, email, periodo FROM usuario
+               WHERE perfil = 'instrutor' ORDER BY periodo, nome"""
         )
         instrutores = cursor.fetchall()
     finally:
         conexao.close()
     return instrutores
+
+
+@router.post("/api/admin/instrutores")
+def cadastrar_instrutor(dados: InstrutorDados, usuario=Depends(usuario_admin)):
+    if dados.periodo not in ("manha", "tarde"):
+        raise HTTPException(status_code=400, detail="Escolha o período: manhã ou tarde")
+    conexao = get_conexao()
+    try:
+        cursor = conexao.cursor()
+        instrutor_id = criar_usuario(cursor, dados, "instrutor", dados.periodo)
+        conexao.commit()
+    finally:
+        conexao.close()
+    return {"mensagem": "Professor(a) " + dados.nome.strip() + " cadastrado(a)!", "instrutor_id": instrutor_id}
 
 
 @router.get("/api/admin/horarios")
@@ -157,7 +197,7 @@ def listar_alunos(usuario=Depends(usuario_admin)):
                FROM usuario u
                LEFT JOIN LATERAL (
                    SELECT nome, aulas_total, aulas_usadas, data_fim
-                   FROM pacote WHERE aluno_id = u.id
+                   FROM pacote WHERE aluno_id = u.id AND encerrado = FALSE
                    ORDER BY data_fim DESC LIMIT 1
                ) p ON TRUE
                WHERE u.perfil = 'aluno'
@@ -171,69 +211,96 @@ def listar_alunos(usuario=Depends(usuario_admin)):
 
 @router.post("/api/admin/alunos")
 def cadastrar_aluno(dados: AlunoDados, usuario=Depends(usuario_admin)):
-    nome = dados.nome.strip()
-    email = dados.email.strip().lower()
-
-    if nome == "":
-        raise HTTPException(status_code=400, detail="Informe o nome do aluno")
-    if "@" not in email or "." not in email:
-        raise HTTPException(status_code=400, detail="E-mail inválido")
-    if len(dados.senha) < 6:
-        raise HTTPException(status_code=400, detail="A senha precisa ter pelo menos 6 caracteres")
-
     conexao = get_conexao()
     try:
         cursor = conexao.cursor()
-        cursor.execute(
-            """INSERT INTO usuario (nome, email, senha_hash, perfil)
-               VALUES (%s, %s, %s, 'aluno') RETURNING id""",
-            (nome, email, gerar_hash(dados.senha)),
-        )
-        aluno_id = cursor.fetchone()["id"]
+        aluno_id = criar_usuario(cursor, dados, "aluno")
+
+        # Plano inicial (opcional): o aluno tambem pode escolher depois, sozinho
+        mensagem = "Aluno " + dados.nome.strip() + " cadastrado!"
+        if dados.plano_id:
+            cursor.execute(
+                "SELECT id, nome, aulas_total, valor, validade_dias FROM plano WHERE id = %s AND ativo = TRUE",
+                (dados.plano_id,),
+            )
+            plano = cursor.fetchone()
+            if plano is None:
+                raise HTTPException(status_code=400, detail="Plano não encontrado")
+            contratar_plano(cursor, aluno_id, plano)
+            mensagem += " Plano: " + plano["nome"] + "."
+        else:
+            mensagem += " Ele pode escolher o plano em \"Minhas aulas\"."
+
         conexao.commit()
-    except psycopg2.errors.UniqueViolation:
-        # O banco nao deixa dois usuarios com o mesmo e-mail
-        raise HTTPException(status_code=400, detail="Já existe um usuário com esse e-mail")
     finally:
         conexao.close()
+    return {"mensagem": mensagem, "aluno_id": aluno_id}
 
-    return {"mensagem": "Aluno " + nome + " cadastrado! Agora cadastre um pacote para ele.", "aluno_id": aluno_id}
+
+# ---------- Planos (catalogo) ----------
+
+@router.get("/api/admin/planos")
+def listar_planos_admin(usuario=Depends(usuario_admin)):
+    conexao = get_conexao()
+    try:
+        cursor = conexao.cursor()
+        # Mostra todos (ativos e desativados) e quantos alunos estao usando cada um
+        cursor.execute(
+            """SELECT pl.id, pl.nome, pl.aulas_total, pl.valor, pl.validade_dias, pl.ativo,
+                      (SELECT COUNT(*) FROM pacote pa
+                        WHERE pa.plano_id = pl.id AND pa.encerrado = FALSE
+                          AND pa.data_fim >= CURRENT_DATE) AS alunos
+               FROM plano pl
+               ORDER BY pl.ativo DESC, pl.aulas_total"""
+        )
+        planos = cursor.fetchall()
+    finally:
+        conexao.close()
+    return planos
 
 
-# ---------- Pacotes ----------
-
-@router.post("/api/admin/pacotes")
-def cadastrar_pacote(dados: PacoteDados, usuario=Depends(usuario_admin)):
+@router.post("/api/admin/planos")
+def cadastrar_plano(dados: PlanoDados, usuario=Depends(usuario_admin)):
     nome = dados.nome.strip()
-
     if nome == "":
-        raise HTTPException(status_code=400, detail="Informe o nome do pacote")
+        raise HTTPException(status_code=400, detail="Informe o nome do plano")
     if dados.aulas_total < 1:
-        raise HTTPException(status_code=400, detail="O pacote precisa ter pelo menos 1 aula")
+        raise HTTPException(status_code=400, detail="O plano precisa ter pelo menos 1 aula")
     if dados.valor < 0:
         raise HTTPException(status_code=400, detail="O valor não pode ser negativo")
-    if dados.data_fim < dados.data_inicio:
-        raise HTTPException(status_code=400, detail="A data final deve ser depois da data inicial")
+    if dados.validade_dias < 1:
+        raise HTTPException(status_code=400, detail="A validade precisa ser de pelo menos 1 dia")
 
     conexao = get_conexao()
     try:
         cursor = conexao.cursor()
         cursor.execute(
-            "SELECT nome FROM usuario WHERE id = %s AND perfil = 'aluno'",
-            (dados.aluno_id,),
+            """INSERT INTO plano (nome, aulas_total, valor, validade_dias)
+               VALUES (%s, %s, %s, %s) RETURNING id""",
+            (nome, dados.aulas_total, dados.valor, dados.validade_dias),
         )
-        aluno = cursor.fetchone()
-        if aluno is None:
-            raise HTTPException(status_code=400, detail="Aluno não encontrado")
-
-        cursor.execute(
-            """INSERT INTO pacote (aluno_id, nome, aulas_total, valor, data_inicio, data_fim)
-               VALUES (%s, %s, %s, %s, %s, %s) RETURNING id""",
-            (dados.aluno_id, nome, dados.aulas_total, dados.valor, dados.data_inicio, dados.data_fim),
-        )
-        pacote_id = cursor.fetchone()["id"]
+        plano_id = cursor.fetchone()["id"]
         conexao.commit()
     finally:
         conexao.close()
+    return {"mensagem": "Plano " + nome + " cadastrado!", "plano_id": plano_id}
 
-    return {"mensagem": "Pacote cadastrado para " + aluno["nome"] + "!", "pacote_id": pacote_id}
+
+# Desativar um plano tira ele da lista do aluno (quem ja tem continua com ele)
+@router.patch("/api/admin/planos/{plano_id}")
+def ativar_plano(plano_id: int, dados: PlanoAtivoDados, usuario=Depends(usuario_admin)):
+    conexao = get_conexao()
+    try:
+        cursor = conexao.cursor()
+        cursor.execute(
+            "UPDATE plano SET ativo = %s WHERE id = %s RETURNING nome",
+            (dados.ativo, plano_id),
+        )
+        plano = cursor.fetchone()
+        if plano is None:
+            raise HTTPException(status_code=404, detail="Plano não encontrado")
+        conexao.commit()
+    finally:
+        conexao.close()
+    situacao = "ativado" if dados.ativo else "desativado"
+    return {"mensagem": "Plano " + plano["nome"] + " " + situacao + "."}

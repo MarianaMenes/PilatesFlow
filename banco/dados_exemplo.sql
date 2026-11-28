@@ -33,11 +33,17 @@ WHERE u.perfil = 'instrutor'
        OR (u.periodo = 'tarde' AND hora::time BETWEEN '14:00' AND '18:30'))
 ORDER BY dia, hora, u.id;
 
+-- Planos que o estudio vende (ids 1 a 3)
+INSERT INTO plano (nome, aulas_total, valor, validade_dias) VALUES
+('Mensal 4 aulas',  4,  180.00, 30),
+('Mensal 8 aulas',  8,  320.00, 30),
+('Mensal 12 aulas', 12, 450.00, 30);
+
 -- Pacotes dos alunos (ids 1 a 3). aulas_usadas e calculado no final.
-INSERT INTO pacote (aluno_id, nome, aulas_total, valor, data_inicio, data_fim) VALUES
-(6, 'Mensal 8 aulas',  8,  320.00, CURRENT_DATE - 10, CURRENT_DATE + 20),
-(7, 'Mensal 4 aulas',  4,  180.00, CURRENT_DATE - 10, CURRENT_DATE + 20),
-(8, 'Mensal 12 aulas', 12, 450.00, CURRENT_DATE - 10, CURRENT_DATE + 20);
+INSERT INTO pacote (aluno_id, plano_id, nome, aulas_total, valor, data_inicio, data_fim) VALUES
+(6, 2, 'Mensal 8 aulas',  8,  320.00, CURRENT_DATE - 10, CURRENT_DATE + 20),
+(7, 1, 'Mensal 4 aulas',  4,  180.00, CURRENT_DATE - 10, CURRENT_DATE + 20),
+(8, 3, 'Mensal 12 aulas', 12, 450.00, CURRENT_DATE - 10, CURRENT_DATE + 20);
 
 -- Historico: Carla fez as 2 ultimas aulas das 8h com a Ana
 INSERT INTO agendamento (aluno_id, turma_id, pacote_id)

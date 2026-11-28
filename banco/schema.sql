@@ -4,6 +4,7 @@
 DROP TABLE IF EXISTS presenca;
 DROP TABLE IF EXISTS agendamento;
 DROP TABLE IF EXISTS pacote;
+DROP TABLE IF EXISTS plano;
 DROP TABLE IF EXISTS turma;
 DROP TABLE IF EXISTS usuario;
 
@@ -30,10 +31,21 @@ CREATE TABLE turma (
     UNIQUE (instrutor_id, data, horario)  -- instrutor nao da duas aulas ao mesmo tempo
 );
 
--- Pacote (mensalidade) do aluno: quantas aulas ele pode fazer
+-- Catalogo de planos que o estudio vende (cadastrado pelo admin)
+CREATE TABLE plano (
+    id            SERIAL PRIMARY KEY,
+    nome          VARCHAR(100) NOT NULL,
+    aulas_total   INTEGER NOT NULL CHECK (aulas_total > 0),
+    valor         NUMERIC(10, 2) NOT NULL CHECK (valor >= 0),
+    validade_dias INTEGER NOT NULL CHECK (validade_dias > 0),
+    ativo         BOOLEAN NOT NULL DEFAULT TRUE  -- plano desativado nao aparece para o aluno
+);
+
+-- Pacote (mensalidade) do aluno: o plano que ele contratou e quantas aulas ja usou
 CREATE TABLE pacote (
     id           SERIAL PRIMARY KEY,
     aluno_id     INTEGER NOT NULL REFERENCES usuario(id),
+    plano_id     INTEGER REFERENCES plano(id),
     nome         VARCHAR(100) NOT NULL,
     aulas_total  INTEGER NOT NULL CHECK (aulas_total > 0),
     aulas_usadas INTEGER NOT NULL DEFAULT 0,
@@ -42,7 +54,8 @@ CREATE TABLE pacote (
     aulas_chance_usada INTEGER NOT NULL DEFAULT 0,
     valor       NUMERIC(10, 2) NOT NULL,
     data_inicio  DATE NOT NULL,
-    data_fim     DATE NOT NULL
+    data_fim     DATE NOT NULL,
+    encerrado    BOOLEAN NOT NULL DEFAULT FALSE  -- TRUE quando o aluno troca de plano
 );
 
 -- Aluno marcou uma aula

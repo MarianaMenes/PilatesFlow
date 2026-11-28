@@ -11,7 +11,7 @@ async function carregarPacote() {
   try {
     const pacote = await chamarApi("GET", "/api/meu-pacote");
     if (!pacote) {
-      caixa.innerHTML = "<strong>Você ainda não tem pacote.</strong> Fale com a recepção.";
+      caixa.innerHTML = '<strong>Você ainda não tem plano.</strong> <a href="minhas-aulas.html">Escolher um plano</a>';
       return;
     }
     const restantes = pacote.aulas_total - pacote.aulas_usadas;

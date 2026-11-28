@@ -1,4 +1,5 @@
 from datetime import date
+from typing import Optional
 
 from pydantic import BaseModel
 
@@ -34,18 +35,35 @@ class TurmaDados(BaseModel):
     capacidade: int
 
 
-# Novo aluno cadastrado pelo admin
+# Novo aluno cadastrado pelo admin (o plano inicial e opcional)
 class AlunoDados(BaseModel):
     nome: str
     email: str
     senha: str
+    plano_id: Optional[int] = None
 
 
-# Novo pacote (mensalidade) para um aluno
-class PacoteDados(BaseModel):
-    aluno_id: int
+# Novo professor (instrutor) cadastrado pelo admin
+class InstrutorDados(BaseModel):
+    nome: str
+    email: str
+    senha: str
+    periodo: str  # "manha" ou "tarde"
+
+
+# Novo plano do catalogo
+class PlanoDados(BaseModel):
     nome: str
     aulas_total: int
     valor: float
-    data_inicio: date
-    data_fim: date
+    validade_dias: int
+
+
+# Ativar ou desativar um plano
+class PlanoAtivoDados(BaseModel):
+    ativo: bool
+
+
+# Aluno escolhendo um plano novo
+class TrocarPlanoDados(BaseModel):
+    plano_id: int
