@@ -49,5 +49,16 @@ Todos usam a senha definida em `SENHA_DEMO` no `.env`.
 | Perfil | E-mail |
 |---|---|
 | Administrador | admin@pilatesflow.com |
-| Instrutor | ana@pilatesflow.com, bruno@pilatesflow.com |
+| Instrutor (manhã) | ana@pilatesflow.com, bruno@pilatesflow.com |
+| Instrutor (tarde) | juliana@pilatesflow.com, rafael@pilatesflow.com |
 | Aluno | carla@email.com, diego@email.com, elisa@email.com |
+
+Dica: rode `python -m backend.criar_banco` no dia da apresentação, assim as aulas de exemplo ficam no dia certo.
+
+## Regras do estúdio
+
+- Aulas de 30 minutos, de segunda a sexta.
+- Manhã: 07:00 até 10:30 (última aula). Tarde: 14:00 até 18:30 (última aula).
+- Cada agendamento gasta 1 aula do pacote.
+- Cancelamento com 24h ou mais de antecedência: a aula volta para o pacote.
+- Cancelamento com menos de 24h: na primeira vez (em cada pacote) a aula volta; a partir da segunda, a aula é perdida. O sistema avisa num pop-up antes de confirmar.

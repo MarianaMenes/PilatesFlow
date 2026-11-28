@@ -26,6 +26,9 @@ async function carregarPacote() {
 
 // Texto da coluna "Situacao" no historico
 function situacaoDaAula(aula) {
+  if (aula.status === "cancelado" && aula.perdeu_aula) {
+    return '<span class="etiqueta vermelha">Cancelada (aula perdida)</span>';
+  }
   if (aula.status === "cancelado") return '<span class="etiqueta cinza">Cancelada</span>';
   if (aula.presente === true) return '<span class="etiqueta verde">Presente</span>';
   if (aula.presente === false) return '<span class="etiqueta vermelha">Faltou</span>';

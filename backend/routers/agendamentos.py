@@ -5,6 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from backend.auth import exigir_perfil, usuario_logado
 from backend.database import get_conexao
 from backend.models import AgendamentoDados
+from backend.regras import HORAS_ANTECEDENCIA_CANCELAMENTO
 
 router = APIRouter()
 
@@ -31,11 +32,11 @@ def agendar(dados: AgendamentoDados, usuario=Depends(usuario_logado)):
 
         # 2. O aluno ja esta nessa turma?
         cursor.execute(
-            "SELECT id, status FROM agendamento WHERE aluno_id = %s AND turma_id = %s",
+            """SELECT id FROM agendamento
+               WHERE aluno_id = %s AND turma_id = %s AND status = 'agendado'""",
             (usuario["id"], dados.turma_id),
         )
-        existente = cursor.fetchone()
-        if existente and existente["status"] == "agendado":
+        if cursor.fetchone():
             raise HTTPException(status_code=400, detail="Você já está agendado nessa aula")
 
         # 3. Tem vaga?
@@ -66,22 +67,12 @@ def agendar(dados: AgendamentoDados, usuario=Depends(usuario_logado)):
             "UPDATE pacote SET aulas_usadas = aulas_usadas + 1 WHERE id = %s",
             (pacote["id"],),
         )
-        if existente:
-            # Ja tinha cancelado antes: reativa o mesmo agendamento
-            cursor.execute(
-                """UPDATE agendamento SET status = 'agendado', pacote_id = %s, criado_em = NOW()
-                   WHERE id = %s""",
-                (pacote["id"], existente["id"]),
-            )
-            agendamento_id = existente["id"]
-        else:
-            cursor.execute(
-                """INSERT INTO agendamento (aluno_id, turma_id, pacote_id)
-                   VALUES (%s, %s, %s) RETURNING id""",
-                (usuario["id"], dados.turma_id, pacote["id"]),
-            )
-            agendamento_id = cursor.fetchone()["id"]
-
+        cursor.execute(
+            """INSERT INTO agendamento (aluno_id, turma_id, pacote_id)
+               VALUES (%s, %s, %s) RETURNING id""",
+            (usuario["id"], dados.turma_id, pacote["id"]),
+        )
+        agendamento_id = cursor.fetchone()["id"]
         conexao.commit()
     finally:
         # Se deu erro antes do commit, nada e salvo
@@ -90,37 +81,88 @@ def agendar(dados: AgendamentoDados, usuario=Depends(usuario_logado)):
     return {"mensagem": "Aula agendada com sucesso!", "agendamento_id": agendamento_id}
 
 
+def buscar_para_cancelar(cursor, agendamento_id, aluno_id):
+    # Busca o agendamento e confere se ele pode ser cancelado
+    cursor.execute(
+        """SELECT a.id, a.status, a.pacote_id,
+                  EXTRACT(EPOCH FROM (t.data + t.horario) - LOCALTIMESTAMP) / 3600 AS horas_faltando
+           FROM agendamento a
+           JOIN turma t ON t.id = a.turma_id
+           WHERE a.id = %s AND a.aluno_id = %s
+           FOR UPDATE OF a""",
+        (agendamento_id, aluno_id),
+    )
+    agendamento = cursor.fetchone()
+    if agendamento is None:
+        raise HTTPException(status_code=404, detail="Agendamento não encontrado")
+    if agendamento["status"] != "agendado":
+        raise HTTPException(status_code=400, detail="Essa aula já foi cancelada")
+    if agendamento["horas_faltando"] <= 0:
+        raise HTTPException(status_code=400, detail="Não dá para cancelar uma aula que já começou")
+    return agendamento
+
+
+def regra_cancelamento(cursor, agendamento):
+    # Decide se a aula volta para o pacote. Devolve (devolve_aula, tardio, mensagem)
+
+    # Com 24h ou mais de antecedencia: sempre devolve
+    if agendamento["horas_faltando"] >= HORAS_ANTECEDENCIA_CANCELAMENTO:
+        return True, False, (
+            "Faltam mais de 24 horas para a aula, então ela volta para o seu pacote "
+            "e você pode reagendar."
+        )
+
+    # Menos de 24h: so devolve se for o primeiro cancelamento em cima da hora neste pacote
+    cursor.execute(
+        """SELECT COUNT(*) AS total FROM agendamento
+           WHERE pacote_id = %s AND cancelamento_tardio = TRUE AND perdeu_aula = FALSE""",
+        (agendamento["pacote_id"],),
+    )
+    if cursor.fetchone()["total"] == 0:
+        return True, True, (
+            "Faltam menos de 24 horas para a aula. Como este é o seu primeiro cancelamento "
+            "em cima da hora neste pacote, a aula volta para o seu pacote e você pode reagendar. "
+            "Atenção: no próximo cancelamento com menos de 24 horas de antecedência, "
+            "você perde a aula."
+        )
+    return False, True, (
+        "Faltam menos de 24 horas para a aula e você já usou o seu cancelamento em cima da hora "
+        "neste pacote. Se cancelar agora, você PERDE esta aula: ela não volta para o seu pacote."
+    )
+
+
+# Mostra o que vai acontecer ANTES de cancelar (usado no pop-up de aviso)
+@router.get("/api/agendamentos/{agendamento_id}/cancelamento")
+def previa_cancelamento(agendamento_id: int, usuario=Depends(usuario_logado)):
+    exigir_perfil(usuario, "aluno")
+    conexao = get_conexao()
+    try:
+        cursor = conexao.cursor()
+        agendamento = buscar_para_cancelar(cursor, agendamento_id, usuario["id"])
+        devolve_aula, tardio, mensagem = regra_cancelamento(cursor, agendamento)
+    finally:
+        conexao.close()
+    return {"devolve_aula": devolve_aula, "tardio": tardio, "mensagem": mensagem}
+
+
 @router.delete("/api/agendamentos/{agendamento_id}")
 def cancelar(agendamento_id: int, usuario=Depends(usuario_logado)):
     exigir_perfil(usuario, "aluno")
     conexao = get_conexao()
     try:
         cursor = conexao.cursor()
-
-        # So pode cancelar o proprio agendamento
-        cursor.execute(
-            """SELECT a.id, a.status, a.pacote_id,
-                      (t.data + t.horario) > LOCALTIMESTAMP AS futura
-               FROM agendamento a
-               JOIN turma t ON t.id = a.turma_id
-               WHERE a.id = %s AND a.aluno_id = %s
-               FOR UPDATE OF a""",
-            (agendamento_id, usuario["id"]),
-        )
-        agendamento = cursor.fetchone()
-        if agendamento is None:
-            raise HTTPException(status_code=404, detail="Agendamento não encontrado")
-        if agendamento["status"] != "agendado":
-            raise HTTPException(status_code=400, detail="Essa aula já foi cancelada")
-        if not agendamento["futura"]:
-            raise HTTPException(status_code=400, detail="Não dá para cancelar uma aula que já começou")
+        agendamento = buscar_para_cancelar(cursor, agendamento_id, usuario["id"])
+        # A regra e conferida de novo aqui (nao confiamos so no pop-up)
+        devolve_aula, tardio, _ = regra_cancelamento(cursor, agendamento)
 
         cursor.execute(
-            "UPDATE agendamento SET status = 'cancelado' WHERE id = %s",
-            (agendamento_id,),
+            """UPDATE agendamento
+               SET status = 'cancelado', cancelado_em = NOW(),
+                   cancelamento_tardio = %s, perdeu_aula = %s
+               WHERE id = %s""",
+            (tardio, not devolve_aula, agendamento_id),
         )
-        # Devolve a aula para o pacote
-        if agendamento["pacote_id"]:
+        if devolve_aula and agendamento["pacote_id"]:
             cursor.execute(
                 "UPDATE pacote SET aulas_usadas = aulas_usadas - 1 WHERE id = %s AND aulas_usadas > 0",
                 (agendamento["pacote_id"],),
@@ -129,7 +171,11 @@ def cancelar(agendamento_id: int, usuario=Depends(usuario_logado)):
     finally:
         conexao.close()
 
-    return {"mensagem": "Aula cancelada. A aula voltou para o seu pacote."}
+    if devolve_aula:
+        mensagem = "Aula cancelada. Ela voltou para o seu pacote, você já pode reagendar."
+    else:
+        mensagem = "Aula cancelada com menos de 24h de antecedência. Esta aula foi perdida."
+    return {"mensagem": mensagem, "devolveu_aula": devolve_aula}
 
 
 @router.get("/api/minhas-aulas")
@@ -139,7 +185,8 @@ def minhas_aulas(usuario=Depends(usuario_logado)):
     try:
         cursor = conexao.cursor()
         cursor.execute(
-            """SELECT a.id, a.status, t.nome, t.data, t.horario, u.nome AS instrutor,
+            """SELECT a.id, a.status, a.perdeu_aula, t.nome, t.data, t.horario,
+                      u.nome AS instrutor,
                       (t.data + t.horario) > LOCALTIMESTAMP AS futura,
                       p.presente
                FROM agendamento a

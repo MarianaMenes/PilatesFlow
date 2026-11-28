@@ -61,13 +61,53 @@ async function chamarApi(metodo, url, corpo) {
   return dados;
 }
 
+// Abre uma janelinha (pop-up) com aviso e botoes "Voltar" e "Confirmar"
+// tipo: "aviso" (amarelo) ou "perigo" (vermelho)
+function abrirPopup(titulo, texto, tipo, textoConfirmar, aoConfirmar) {
+  const fundo = document.createElement("div");
+  fundo.className = "popup-fundo";
+  fundo.innerHTML =
+    '<div class="popup ' + tipo + '" role="dialog" aria-modal="true">' +
+    "<h3>" + escaparHtml(titulo) + "</h3>" +
+    "<p>" + escaparHtml(texto) + "</p>" +
+    '<div class="popup-botoes">' +
+    '<button class="secundario" id="popup-voltar">Voltar</button>' +
+    '<button class="' + (tipo === "perigo" ? "cancelar" : "") + '" id="popup-confirmar">' +
+    escaparHtml(textoConfirmar) + "</button>" +
+    "</div></div>";
+  document.body.appendChild(fundo);
+
+  document.getElementById("popup-voltar").onclick = function () {
+    fundo.remove();
+  };
+  document.getElementById("popup-confirmar").onclick = function () {
+    fundo.remove();
+    aoConfirmar();
+  };
+}
+
 // Cancela um agendamento (usado em turmas.html e minhas-aulas.html)
+// Antes pergunta para a API o que vai acontecer e mostra no pop-up
 async function cancelarAgendamento(agendamentoId, depois) {
-  if (!confirm("Deseja mesmo cancelar esta aula?")) return;
   try {
-    const resposta = await chamarApi("DELETE", "/api/agendamentos/" + agendamentoId);
-    mostrarMensagem(resposta.mensagem, "sucesso");
-    depois();
+    const previa = await chamarApi("GET", "/api/agendamentos/" + agendamentoId + "/cancelamento");
+
+    let titulo = "Cancelar aula?";
+    let tipo = "aviso";
+    if (!previa.devolve_aula) {
+      titulo = "Atenção: você vai perder esta aula";
+      tipo = "perigo";
+    }
+
+    abrirPopup(titulo, previa.mensagem, tipo, "Confirmar cancelamento", async function () {
+      try {
+        const resposta = await chamarApi("DELETE", "/api/agendamentos/" + agendamentoId);
+        mostrarMensagem(resposta.mensagem, resposta.devolveu_aula ? "sucesso" : "aviso");
+      } catch (erro) {
+        mostrarMensagem(erro.message, "erro");
+      }
+      depois();
+    });
   } catch (erro) {
     mostrarMensagem(erro.message, "erro");
   }

@@ -14,6 +14,7 @@ CREATE TABLE usuario (
     email      VARCHAR(100) NOT NULL UNIQUE,
     senha_hash TEXT NOT NULL,
     perfil     VARCHAR(20) NOT NULL CHECK (perfil IN ('aluno', 'instrutor', 'admin')),
+    periodo    VARCHAR(10) CHECK (periodo IN ('manha', 'tarde')),  -- so para instrutor
     criado_em  TIMESTAMP NOT NULL DEFAULT NOW()
 );
 
@@ -24,8 +25,9 @@ CREATE TABLE turma (
     instrutor_id INTEGER NOT NULL REFERENCES usuario(id),
     data         DATE NOT NULL,
     horario      TIME NOT NULL,
-    duracao_min  INTEGER NOT NULL DEFAULT 50,
-    capacidade   INTEGER NOT NULL CHECK (capacidade > 0)
+    duracao_min  INTEGER NOT NULL DEFAULT 30,
+    capacidade   INTEGER NOT NULL CHECK (capacidade > 0),
+    UNIQUE (instrutor_id, data, horario)  -- instrutor nao da duas aulas ao mesmo tempo
 );
 
 -- Pacote (mensalidade) do aluno: quantas aulas ele pode fazer
@@ -42,14 +44,21 @@ CREATE TABLE pacote (
 
 -- Aluno marcou uma aula
 CREATE TABLE agendamento (
-    id        SERIAL PRIMARY KEY,
-    aluno_id  INTEGER NOT NULL REFERENCES usuario(id),
-    turma_id  INTEGER NOT NULL REFERENCES turma(id),
-    pacote_id INTEGER REFERENCES pacote(id),  -- de qual pacote saiu a aula
-    status   VARCHAR(20) NOT NULL DEFAULT 'agendado' CHECK (status IN ('agendado', 'cancelado')),
-    criado_em TIMESTAMP NOT NULL DEFAULT NOW(),
-    UNIQUE (aluno_id, turma_id)
+    id                  SERIAL PRIMARY KEY,
+    aluno_id            INTEGER NOT NULL REFERENCES usuario(id),
+    turma_id            INTEGER NOT NULL REFERENCES turma(id),
+    pacote_id           INTEGER REFERENCES pacote(id),  -- de qual pacote saiu a aula
+    status              VARCHAR(20) NOT NULL DEFAULT 'agendado' CHECK (status IN ('agendado', 'cancelado')),
+    criado_em           TIMESTAMP NOT NULL DEFAULT NOW(),
+    cancelado_em        TIMESTAMP,
+    cancelamento_tardio BOOLEAN NOT NULL DEFAULT FALSE,  -- cancelou com menos de 24h
+    perdeu_aula         BOOLEAN NOT NULL DEFAULT FALSE   -- a aula NAO voltou para o pacote
 );
+
+-- O aluno so pode ter um agendamento ativo por turma
+-- (os cancelados ficam guardados para o historico)
+CREATE UNIQUE INDEX agendamento_ativo_unico
+    ON agendamento (aluno_id, turma_id) WHERE status = 'agendado';
 
 -- Instrutor registra se o aluno veio na aula
 CREATE TABLE presenca (

@@ -16,13 +16,26 @@
 
     <div class="cartao" id="resumo-pacote">Carregando seu pacote...</div>
 
+    <div class="cartao regras">
+      <strong>Regras de cancelamento</strong>
+      <ul>
+        <li>Cancelando com <strong>24 horas ou mais</strong> de antecedência, a aula volta para o seu pacote.</li>
+        <li>Com <strong>menos de 24 horas</strong>, a primeira vez (em cada pacote) a aula também volta, para você reagendar.</li>
+        <li>A partir do segundo cancelamento com menos de 24 horas, <strong>a aula é perdida</strong>.</li>
+      </ul>
+    </div>
+
     <div class="cartao">
       <h2>Agendar aula</h2>
+      <p>Aulas de 30 minutos, de segunda a sexta: manhã das 7h às 11h e tarde das 14h às 19h.</p>
+      <div class="filtro">
+        <label for="filtro-dia"><strong>Dia:</strong></label>
+        <select id="filtro-dia"></select>
+      </div>
       <div class="tabela-container">
         <table>
           <thead>
             <tr>
-              <th>Dia</th>
               <th>Horário</th>
               <th>Turma</th>
               <th>Instrutor</th>
@@ -31,7 +44,7 @@
             </tr>
           </thead>
           <tbody id="lista-turmas">
-            <tr><td colspan="6">Carregando...</td></tr>
+            <tr><td colspan="5">Carregando...</td></tr>
           </tbody>
         </table>
       </div>
