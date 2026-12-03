@@ -131,3 +131,16 @@ Dica: os dados de exemplo usam datas a partir do dia em que o `criar_banco` rodo
 - Ao trocar de plano, o pacote atual é encerrado e o novo começa no mesmo dia; as aulas futuras já agendadas passam para o pacote novo.
 - Cancelamento com 24h ou mais de antecedência: a aula volta para o pacote.
 - Cancelamento com menos de 24h: cada aula tem uma chance e volta para o pacote. Se a aula reagendada for cancelada de novo com menos de 24h, ela é perdida. O sistema avisa num pop-up antes de confirmar.
+
+## Deploy na Vercel
+
+O `vercel.json` aponta para `backend/main.py` (variável `app`); o próprio FastAPI serve as páginas do `frontend/`.
+
+Na Vercel, em **Settings → Environment Variables**, cadastre:
+
+| Variável | Valor |
+|---|---|
+| `DATABASE_URL` | URL do PostgreSQL na nuvem (ex.: Neon/Supabase), ex.: `postgresql://usuario:senha@host:5432/banco?sslmode=require` |
+| `SECRET_KEY` | Texto grande e aleatório |
+
+O banco da nuvem precisa ter as tabelas: rode `banco/schema.sql` (e, se quiser, `banco/dados_exemplo.sql`) nele antes do primeiro acesso.
